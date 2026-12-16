@@ -6,7 +6,7 @@
 ## 1. compare_left
 ![ERD диаграмма compare_left](compare_left.png)
 
-Для создания был выполнен SQL-скрипт:
+Для создания был выполнен SQL-скрипт ![запрос](1_compare_left.sql):
 ```SQL
 CREATE SCHEMA IF NOT EXISTS sales;
 CREATE SCHEMA IF NOT EXISTS hr;
@@ -68,7 +68,7 @@ CREATE TABLE archive.audit_log (
 ## 2. compare_right
 ![ERD диаграмма compare_right](compare_right.png)
 
-Для создания был выполнен SQL-скрипт:
+Для создания был выполнен SQL-скрипт ![запрос](2_compare_right.sql):
 ```SQL
 CREATE SCHEMA IF NOT EXISTS crm;
 CREATE SCHEMA IF NOT EXISTS sales;
