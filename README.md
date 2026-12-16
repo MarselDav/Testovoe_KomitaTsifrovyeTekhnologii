@@ -128,6 +128,47 @@ CREATE TABLE staging.payment_methods (
     is_enabled BOOLEAN NOT NULL
 );
 ```
+
+Для возможности работать с несколькими БД одновременно, было использовано расширение `postgres_fdw`.
+
+Расширение было создано в `category_left` [запрос](sql_queries/create_extension.sql):
+```sql
+CREATE EXTENSION postgres_fdw;
+```
+
+Был создан объект, содержащий информацию о подключении к БД  `compare_right` [запрос](sql_queries/create_server.sql):
+
+```sql
+CREATE SERVER compare_right_server
+FOREIGN DATA WRAPPER postgres_fdw
+OPTIONS (
+	host '127.0.0.1',
+	port '5432',
+	dbname 'compare_right'
+)
+```
+
+Был создан объект, содержащий информацию о том, под каким пользователем будет происходить подключение к удалённой БД [запрос](sql_queries/create_user_mapping.sql):
+
+```sql
+CREATE USER MAPPING FOR postgres
+SERVER compare_right_server
+OPTIONS (
+	user 'postgres',
+	password 'password'
+)
+```
+
+Был произведён импорт метаданных `compare_right` в схему `remote_info` базы `comapre_left` [запрос](sql_queries/import_schema.sql): 
+
+```sql
+CREATE SCHEMA remote_info;
+
+IMPORT FOREIGN SCHEMA information_schema
+LIMIT TO (tables, columns)
+FROM SERVER compare_right_server
+INTO remote_info;
+```
 ## Задача 1.  
 Есть две базы данных PostgreSQL. В разных схемах есть разные таблицы. Часть схем и таблиц пересекаются.  
 Нужно:  
@@ -188,6 +229,55 @@ FROM category_left_info l
 INNER JOIN category_right_info r USING(table_name)
 WHERE l.udt_name != r.udt_name OR l.is_nullable != r.is_nullable
 ```
+
+Для получения типа данных столбца, объединённого с размерностями, была создана функция [запрос](sql_queries/get_type_name.sql):
+
+```sql
+CREATE OR REPLACE FUNCTION get_type_name (
+	udt_name TEXT,
+	numeric_precision INTEGER,
+	numeric_scale INTEGER,
+	character_maximum_length INTEGER,
+	datetime_precision INTEGER
+)
+RETURNS TEXT
+LANGUAGE SQL
+IMMUTABLE
+AS $$
+	SELECT CASE
+		WHEN udt_name = 'numeric' 
+			THEN CONCAT('numeric(', numeric_precision, ', ', numeric_scale, ')')
+		WHEN udt_name = 'varchar'
+			THEN CONCAT('varchar(', character_maximum_length, ')')
+		WHEN udt_name IN ('timestamp', 'timestamptz')
+			THEN CONCAT(udt_name, '(', datetime_precision, ')')
+		WHEN udt_name = 'bpchar'
+			THEN CONCAT('char(', character_maximum_length, ')')
+		ELSE udt_name
+	END;
+$$;
+```
+
+Для получения обязательности столбца, приведённой к формату `null / not null` была создана функция [запрос](sql_queries/get_nullable.sql):
+
+```sql
+CREATE OR REPLACE FUNCTION get_nullable (
+	is_nullable TEXT
+)
+RETURNS TEXT
+LANGUAGE SQL
+IMMUTABLE
+AS $$
+	SELECT CASE 
+		WHEN is_nullable = 'YES' THEN 'null'
+		ELSE 'not null'
+	END;
+$$;
+```
+
+Результат выполнения для созданной модели данных (показаны первые 10 полей):
+
+![Результат](results/result1.png)
 
 Задача 2.  
 Для задачи 1 сформировать SQL-скрипт, приводящий пересекающиеся таблицы и схемы к типу, размерности, обязательности, наименований таблицы друг к другу. За основу нужно взять таблицу слева. Если в таблице слева нет поля, значит скрипт должен добавить недостающее поле в таблицу справа.
