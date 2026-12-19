@@ -4,7 +4,7 @@
 Две БД: 
 
 ## 1. compare_left
-![ERD диаграмма compare_left](compare_left.png)
+![ERD диаграмма compare_left](erd/compare_left.png)
 
 Для создания был выполнен SQL-скрипт [запрос](1_compare_left.sql):
 ```SQL
@@ -66,7 +66,7 @@ CREATE TABLE archive.audit_log (
 );
 ```
 ## 2. compare_right
-![ERD диаграмма compare_right](compare_right.png)
+![ERD диаграмма compare_right](erd/compare_right.png)
 
 Для создания был выполнен SQL-скрипт [запрос](2_compare_right.sql):
 ```SQL
